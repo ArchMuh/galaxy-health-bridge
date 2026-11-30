@@ -1,0 +1,26 @@
+workflows:
+  ios-unsigned:
+    name: Unsigned iOS IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Generate project
+        script: cd apps/ios && xcodegen generate
+      - name: Build unsigned app
+        script: |
+          cd apps/ios
+          xcodebuild -project GalaxyHealthBridge.xcodeproj -scheme GalaxyHealthBridge \
+            -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package IPA
+        script: |
+          cd apps/ios
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/GalaxyHealthBridge.app Payload/
+          zip -qry GalaxyHealthBridge-unsigned.ipa Payload
+    artifacts:
+      - apps/ios/GalaxyHealthBridge-unsigned.ipa
